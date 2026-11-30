@@ -1,5 +1,3 @@
-
-
 import math
 import os
 import random
@@ -7,6 +5,12 @@ import time
 import tkinter as tk
 from datetime import datetime
 from tkinter import ttk, messagebox
+
+import matplotlib
+matplotlib.use("TkAgg")  # lets matplotlib draw inside a Tkinter window
+import pandas as pd
+from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg, NavigationToolbar2Tk
+from matplotlib.figure import Figure
 
 import analysis
 from manager import AsteroidManager
@@ -42,12 +46,92 @@ TABLE_COLUMNS = (
 )
 
 
+def style_axis(axis, title, xlabel="", ylabel=""):
+    # Gives one chart the dark theme colours of the app
+    axis.set_facecolor(COLORS["space"])
+    axis.set_title(title, color=COLORS["text"], fontsize=10, pad=8)
+    axis.set_xlabel(xlabel, color=COLORS["muted"], fontsize=8)
+    axis.set_ylabel(ylabel, color=COLORS["muted"], fontsize=8)
+    axis.tick_params(colors=COLORS["muted"], labelsize=8)
+    for spine in axis.spines.values():
+        spine.set_color(COLORS["line"])
+
+
+def draw_charts(figure, df):
+    # Draws 6 charts in one figure (2 rows, 3 columns) using a Pandas table.
+    # df has the columns: diameter_m, speed_kms, miss_distance_km,
+    # size_category and approach_year.
+    figure.clear()
+    figure.patch.set_facecolor(COLORS["panel"])
+    ax = figure.subplots(2, 3)
+
+    size_order = ["Small", "Medium", "Large"]
+    size_colors = {"Small": COLORS["small"], "Medium": COLORS["medium"],
+                   "Large": COLORS["large"]}
+    counts = df["size_category"].value_counts().reindex(size_order, fill_value=0)
+
+    # 1. Pie chart: categorical attribute (size category)
+    style_axis(ax[0, 0], "Asteroids by size category")
+    shown = [name for name in size_order if counts[name] > 0]
+    ax[0, 0].pie([counts[name] for name in shown], labels=shown,
+                 colors=[size_colors[name] for name in shown],
+                 autopct="%1.0f%%", textprops={"color": COLORS["text"], "fontsize": 8},
+                 wedgeprops={"edgecolor": COLORS["panel"]})
+
+    # 2. Histogram: speed
+    style_axis(ax[0, 1], "Speed", "Speed (km/s)", "Number of asteroids")
+    ax[0, 1].hist(df["speed_kms"], bins=min(8, len(df)), color=COLORS["accent"],
+                  edgecolor=COLORS["panel"])
+
+    # 3. Histogram: diameter (log scale because the sizes differ a lot)
+    style_axis(ax[0, 2], "Diameter", "Diameter (m)", "Number (log scale)")
+    ax[0, 2].hist(df["diameter_m"], bins=min(10, len(df)), color=COLORS["medium"],
+                  edgecolor=COLORS["panel"], log=True)
+
+    # 4. Histogram: miss distance
+    style_axis(ax[1, 0], "Miss distance", "Miss distance (km)", "Number (log scale)")
+    ax[1, 0].hist(df["miss_distance_km"], bins=min(10, len(df)), color=COLORS["small"],
+                  edgecolor=COLORS["panel"], log=True)
+
+    # 5. Scatter: speed and miss distance, one colour for each size category
+    style_axis(ax[1, 1], "Speed and miss distance", "Speed (km/s)",
+               "Miss distance (km, log scale)")
+    for name in size_order:
+        part = df[df["size_category"] == name]
+        if len(part) > 0:
+            ax[1, 1].scatter(part["speed_kms"], part["miss_distance_km"],
+                             color=size_colors[name], label=name, s=36)
+    ax[1, 1].set_yscale("log")
+    legend = ax[1, 1].legend(fontsize=7, facecolor=COLORS["panel"],
+                             edgecolor=COLORS["line"])
+    for text in legend.get_texts():
+        text.set_color(COLORS["text"])
+
+    # 6. Bar chart: asteroids per approach year
+    per_year = df["approach_year"].value_counts().sort_index()
+    style_axis(ax[1, 2], "Asteroids per approach year", "Year", "Number of asteroids")
+    ax[1, 2].bar(per_year.index.astype(str), per_year.values, color=COLORS["large"])
+    ax[1, 2].tick_params(axis="x", rotation=60)
+    ax[1, 2].yaxis.get_major_locator().set_params(integer=True)
+
+    figure.tight_layout(pad=1.6)
+
+
+def draw_no_data(figure, message):
+    # Shows a message in the chart area when there is nothing to draw
+    figure.clear()
+    figure.patch.set_facecolor(COLORS["panel"])
+    figure.text(0.5, 0.5, message, ha="center", va="center",
+                color=COLORS["muted"], fontsize=12)
+
+
 class AstrolyticsApp:
     def __init__(self, root):
         self.root = root
         self.manager = AsteroidManager(DATA_FILE, WATCHLIST_FILE)
         self.load_message = self.manager.load_data()
         self.selected_id = None
+        self.chart_window = None  # the charts window (None when closed)
         self.table_asteroids = []
         self.map_points = {}
         self.last_map_width = 0
@@ -617,6 +701,9 @@ class AstrolyticsApp:
         self.make_button(inner, "SHOW UNUSUAL ASTEROIDS", self.unusual_clicked,
                          "secondary").grid(row=2, column=0, columnspan=2,
                                            sticky="ew", pady=3)
+        self.make_button(inner, "SHOW DATA VISUALIZATION", self.charts_clicked,
+                         "primary").grid(row=3, column=0, columnspan=2,
+                                         sticky="ew", pady=3)
 
     def build_footer(self):
         footer = tk.Frame(self.root, bg=COLORS["bg"])
@@ -994,6 +1081,92 @@ class AstrolyticsApp:
 
     # ---------- view refresh ----------
 
+    def charts_clicked(self):
+        if len(self.manager.view_all()) == 0:
+            messagebox.showinfo("Data visualization", "There are no records to draw.",
+                                parent=self.root)
+            return
+
+        # If the window is already open, bring it to the front
+        if self.chart_window is not None and self.chart_window.winfo_exists():
+            self.chart_window.lift()
+            self.update_charts()
+            return
+
+        window = tk.Toplevel(self.root)
+        window.title("Data Visualization | Astrolytics")
+        window.configure(bg=COLORS["bg"])
+        window.minsize(900, 560)
+        self.center_window(window, 1180, 700)
+        window.protocol("WM_DELETE_WINDOW", self.close_charts)
+        self.chart_window = window
+
+        top = tk.Frame(window, bg=COLORS["bg"])
+        top.pack(fill="x", padx=18, pady=(12, 2))
+        tk.Label(top, text="DATA VISUALIZATION", bg=COLORS["bg"], fg=COLORS["accent"],
+                 font=("Segoe UI", 11, "bold")).pack(side="left")
+
+        # Tick box: hide rows with an unrealistic speed (like a test entry)
+        self.hide_odd_var = tk.BooleanVar(value=True)
+        tk.Checkbutton(top, text="Hide unrealistic speeds (over 100 km/s)",
+                       variable=self.hide_odd_var, command=self.update_charts,
+                       bg=COLORS["bg"], fg=COLORS["text"], selectcolor=COLORS["field"],
+                       activebackground=COLORS["bg"], activeforeground=COLORS["text"],
+                       font=("Segoe UI", 9)).pack(side="right")
+
+        self.chart_info_var = tk.StringVar()
+        tk.Label(window, textvariable=self.chart_info_var, bg=COLORS["bg"],
+                 fg=COLORS["muted"], font=("Segoe UI", 8)).pack(anchor="w", padx=18)
+
+        # The figure lives inside the window, so the charts are live and interactive
+        self.chart_figure = Figure(figsize=(11, 6), dpi=100)
+        self.chart_canvas = FigureCanvasTkAgg(self.chart_figure, master=window)
+
+        toolbar_frame = tk.Frame(window)
+        toolbar_frame.pack(side="bottom", fill="x")
+        NavigationToolbar2Tk(self.chart_canvas, toolbar_frame)  # zoom, pan, save
+
+        self.chart_canvas.get_tk_widget().pack(fill="both", expand=True, padx=12, pady=6)
+        self.update_charts()
+
+    def close_charts(self):
+        if self.chart_window is not None:
+            self.chart_window.destroy()
+        self.chart_window = None
+
+    def update_charts(self):
+        # Redraws the charts from the current records.
+        # It is called when the window opens and every time the data changes.
+        if self.chart_window is None or not self.chart_window.winfo_exists():
+            return
+
+        # Turn the Asteroid objects into a Pandas table
+        records = []
+        for asteroid in self.manager.view_all():
+            row = asteroid.to_dict()
+            row["size_category"] = asteroid.size_category()
+            records.append(row)
+        total = len(records)
+
+        if total == 0:
+            self.chart_info_var.set("No records.")
+            draw_no_data(self.chart_figure, "No records to draw.")
+            self.chart_canvas.draw()
+            return
+
+        df = pd.DataFrame(records)
+        df["approach_year"] = pd.to_datetime(df["approach_date"]).dt.year
+        if self.hide_odd_var.get():
+            df = df[df["speed_kms"] <= 100]
+
+        self.chart_info_var.set("Showing " + str(len(df)) + " of " + str(total) +
+                                " records. Use the toolbar below to zoom, move or save.")
+        if len(df) == 0:
+            draw_no_data(self.chart_figure, "All records were hidden by the speed filter.")
+        else:
+            draw_charts(self.chart_figure, df)
+        self.chart_canvas.draw()
+
     def fill_table(self, table, asteroids):
         for item in table.get_children():
             table.delete(item)
@@ -1026,6 +1199,7 @@ class AstrolyticsApp:
         self.update_chips()
         self.draw_orbital_map()
         self.show_asteroids(self.manager.view_all())
+        self.update_charts()  # keeps an open charts window up to date
 
     def reset_after_change(self, status_text):
         self.selected_id = None
