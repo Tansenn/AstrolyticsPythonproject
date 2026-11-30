@@ -112,11 +112,11 @@
     "approach_date": "2135-09-25"
   },
   {
-    "asteroid_id": "007",
-    "name": "Tansen",
-    "diameter_m": 70000.0,
-    "speed_kms": 70.0,
-    "miss_distance_km": 20000.0,
-    "approach_date": "2030-05-21"
+    "asteroid_id": "0007",
+    "name": "python",
+    "diameter_m": 400.0,
+    "speed_kms": 400.0,
+    "miss_distance_km": 15000000.0,
+    "approach_date": "2016-12-20"
   }
 ]

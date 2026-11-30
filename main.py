@@ -1,5 +1,4 @@
-# main.py
-# Starts the Tkinter program and builds the main window.
+
 
 import math
 import os
