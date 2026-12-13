@@ -1,6 +1,8 @@
 
 import json
 import os
+import sqlite3
+from contextlib import closing
 
 from asteroid import Asteroid
 import validation
@@ -12,9 +14,10 @@ FIELD_NAMES = ["asteroid_id", "name", "diameter_m", "speed_kms",
 
 
 class AsteroidManager:
-    def __init__(self, data_file, watchlist_file):
-        self.data_file = data_file
-        self.watchlist_file = watchlist_file
+    def __init__(self, database_file, seed_data_file, seed_watchlist_file):
+        self.database_file = database_file
+        self.seed_data_file = seed_data_file
+        self.seed_watchlist_file = seed_watchlist_file
         self.asteroids = []        
         self.ids = set()           
         self.watchlist = {}        
@@ -138,31 +141,147 @@ class AsteroidManager:
         return watched
 
     def load_data(self):
-        
         self.asteroids = []
         self.ids = set()
         self.watchlist = {}
         messages = []
 
-       
+        try:
+            messages.extend(self._initialize_database())
+            with closing(sqlite3.connect(self.database_file)) as connection:
+                connection.execute("PRAGMA foreign_keys = ON")
+                records = connection.execute(
+                    "SELECT asteroid_id, name, diameter_m, speed_kms, "
+                    "miss_distance_km, approach_date "
+                    "FROM asteroids ORDER BY rowid"
+                ).fetchall()
+                watched_ids = connection.execute(
+                    "SELECT asteroid_id FROM watchlist"
+                ).fetchall()
+
+            for record in records:
+                asteroid = Asteroid(*record)
+                self.asteroids.append(asteroid)
+                self.ids.add(asteroid.asteroid_id)
+
+            for (asteroid_id,) in watched_ids:
+                asteroid = self.find_by_id(asteroid_id)
+                if asteroid is not None:
+                    self.watchlist[asteroid.asteroid_id] = asteroid.name
+        except (OSError, sqlite3.Error) as error:
+            self.asteroids = []
+            self.ids = set()
+            self.watchlist = {}
+            return "Database could not be initialized or read: " + str(error)
+        return "\n".join(messages)
+
+    def save_data(self):
+        try:
+            self._initialize_database()
+            folder = os.path.dirname(self.database_file)
+            if folder != "":
+                os.makedirs(folder, exist_ok=True)
+
+            with closing(sqlite3.connect(self.database_file)) as connection:
+                connection.execute("PRAGMA foreign_keys = ON")
+                with connection:
+                    connection.execute("DELETE FROM asteroids")
+                    connection.executemany(
+                        "INSERT INTO asteroids "
+                        "(asteroid_id, name, diameter_m, speed_kms, "
+                        "miss_distance_km, approach_date) "
+                        "VALUES (?, ?, ?, ?, ?, ?)",
+                        [
+                            (asteroid.asteroid_id, asteroid.name,
+                             asteroid.diameter_m, asteroid.speed_kms,
+                             asteroid.miss_distance_km, asteroid.approach_date)
+                            for asteroid in self.asteroids
+                        ],
+                    )
+                    connection.executemany(
+                        "INSERT INTO watchlist (asteroid_id) VALUES (?)",
+                        [(asteroid_id,) for asteroid_id in self.watchlist],
+                    )
+        except (OSError, sqlite3.Error) as error:
+            return False, "Database error: " + str(error)
+        return True, "Data saved to the local database."
+
+    def _initialize_database(self):
+        folder = os.path.dirname(self.database_file)
+        if folder:
+            os.makedirs(folder, exist_ok=True)
+
+        messages = []
+        with closing(sqlite3.connect(self.database_file)) as connection:
+            connection.execute("PRAGMA foreign_keys = ON")
+            connection.execute(
+                "CREATE TABLE IF NOT EXISTS asteroids ("
+                "asteroid_id TEXT PRIMARY KEY, "
+                "name TEXT NOT NULL, "
+                "diameter_m REAL NOT NULL, "
+                "speed_kms REAL NOT NULL, "
+                "miss_distance_km REAL NOT NULL, "
+                "approach_date TEXT NOT NULL)"
+            )
+            connection.execute(
+                "CREATE TABLE IF NOT EXISTS watchlist ("
+                "asteroid_id TEXT PRIMARY KEY, "
+                "FOREIGN KEY (asteroid_id) REFERENCES asteroids(asteroid_id) "
+                "ON DELETE CASCADE)"
+            )
+            connection.execute(
+                "CREATE TABLE IF NOT EXISTS app_metadata ("
+                "key TEXT PRIMARY KEY, value TEXT NOT NULL)"
+            )
+
+            imported = connection.execute(
+                "SELECT value FROM app_metadata "
+                "WHERE key = 'legacy_json_imported'"
+            ).fetchone()
+            if imported is None:
+                records, watched_ids, import_messages = self._read_legacy_data()
+                messages.extend(import_messages)
+                with connection:
+                    connection.executemany(
+                        "INSERT INTO asteroids "
+                        "(asteroid_id, name, diameter_m, speed_kms, "
+                        "miss_distance_km, approach_date) "
+                        "VALUES (?, ?, ?, ?, ?, ?)",
+                        [
+                            (record["asteroid_id"], record["name"],
+                             record["diameter_m"], record["speed_kms"],
+                             record["miss_distance_km"],
+                             record["approach_date"])
+                            for record in records
+                        ],
+                    )
+                    connection.executemany(
+                        "INSERT INTO watchlist (asteroid_id) VALUES (?)",
+                        [(asteroid_id,) for asteroid_id in watched_ids],
+                    )
+                    connection.execute(
+                        "INSERT INTO app_metadata (key, value) "
+                        "VALUES ('legacy_json_imported', '1')"
+                    )
+        return messages
+
+    def _read_legacy_data(self):
+        messages = []
         loaded_a_list = False
         try:
-            with open(self.data_file, "r", encoding="utf-8") as file:
+            with open(self.seed_data_file, "r", encoding="utf-8") as file:
                 records = json.load(file)
-
             if isinstance(records, list):
                 loaded_a_list = True
             else:
                 messages.append("asteroids.json must contain a list. "
                                 "Starting with an empty list.")
                 records = []
-
         except FileNotFoundError:
             messages.append("asteroids.json was not found. "
                             "Starting with an empty list.")
             records = []
         except ValueError:
-            
             messages.append("asteroids.json is empty or broken. "
                             "Starting with an empty list.")
             records = []
@@ -170,25 +289,23 @@ class AsteroidManager:
             messages.append("asteroids.json could not be read: " + str(error))
             records = []
 
+        imported_records = []
+        imported_ids = set()
         skipped = 0
         for record in records:
-            
             if not isinstance(record, dict) or not all(
                     field in record for field in FIELD_NAMES):
                 skipped += 1
                 continue
-
             ok, result = validation.validate_asteroid(
                 record["asteroid_id"], record["name"], record["diameter_m"],
                 record["speed_kms"], record["miss_distance_km"],
-                record["approach_date"], self.ids)
+                record["approach_date"], imported_ids)
             if not ok:
                 skipped += 1
                 continue
-
-            asteroid = Asteroid.from_dict(result)
-            self.asteroids.append(asteroid)
-            self.ids.add(asteroid.asteroid_id)
+            imported_records.append(result)
+            imported_ids.add(result["asteroid_id"])
 
         if loaded_a_list and len(records) == 0:
             messages.append("asteroids.json has no records. "
@@ -196,54 +313,30 @@ class AsteroidManager:
         if skipped > 0:
             messages.append(str(skipped) + " bad or duplicate record(s) were skipped.")
 
-       
         try:
-            with open(self.watchlist_file, "r", encoding="utf-8") as file:
+            with open(self.seed_watchlist_file, "r", encoding="utf-8") as file:
                 saved_ids = json.load(file)
-
             if not isinstance(saved_ids, list):
                 messages.append("watchlist.json must contain a list. "
                                 "Starting with an empty watchlist.")
                 saved_ids = []
         except FileNotFoundError:
-            saved_ids = []   
+            saved_ids = []
         except (ValueError, OSError):
             messages.append("watchlist.json is empty or broken. "
                             "Starting with an empty watchlist.")
             saved_ids = []
 
+        valid_ids = set(imported_ids)
+        imported_watchlist = []
         missing = 0
         for asteroid_id in saved_ids:
-            asteroid = self.find_by_id(asteroid_id)
-            if asteroid is None:
+            asteroid_id = str(asteroid_id).strip()
+            if asteroid_id not in valid_ids:
                 missing += 1
-            else:
-                self.watchlist[asteroid.asteroid_id] = asteroid.name
-
+            elif asteroid_id not in imported_watchlist:
+                imported_watchlist.append(asteroid_id)
         if missing > 0:
             messages.append(str(missing) + " watchlist ID(s) were not found "
                             "and were ignored.")
-
-        return "\n".join(messages)
-
-    def save_data(self):
-        # Saves both files. Returns (ok, message).
-        try:
-            folder = os.path.dirname(self.data_file)
-            if folder != "":
-                os.makedirs(folder, exist_ok=True)
-
-            records = []
-            for asteroid in self.asteroids:
-                records.append(asteroid.to_dict())
-            with open(self.data_file, "w", encoding="utf-8") as file:
-                json.dump(records, file, indent=2)
-
-            watched_ids = list(self.watchlist.keys())
-            with open(self.watchlist_file, "w", encoding="utf-8") as file:
-                json.dump(watched_ids, file, indent=2)
-
-        except OSError as error:
-            return False, "File error: " + str(error)
-
-        return True, "Data saved."
+        return imported_records, imported_watchlist, messages

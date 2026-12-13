@@ -1,1 +1,10 @@
 __pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+.pytest_cache/
+.coverage
+htmlcov/
+.vscode/settings.json
+data/astrolytics.db*

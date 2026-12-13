@@ -18,6 +18,7 @@ from manager import AsteroidManager
 BASE_FOLDER = os.path.dirname(os.path.abspath(__file__))
 DATA_FILE = os.path.join(BASE_FOLDER, "data", "asteroids.json")
 WATCHLIST_FILE = os.path.join(BASE_FOLDER, "data", "watchlist.json")
+DATABASE_FILE = os.path.join(BASE_FOLDER, "data", "astrolytics.db")
 
 COLORS = {
     "bg": "#060a16",
@@ -128,7 +129,8 @@ def draw_no_data(figure, message):
 class AstrolyticsApp:
     def __init__(self, root):
         self.root = root
-        self.manager = AsteroidManager(DATA_FILE, WATCHLIST_FILE)
+        self.manager = AsteroidManager(
+            DATABASE_FILE, DATA_FILE, WATCHLIST_FILE)
         self.load_message = self.manager.load_data()
         self.selected_id = None
         self.chart_window = None  # the charts window (None when closed)
@@ -414,7 +416,7 @@ class AstrolyticsApp:
         asteroids = self.manager.view_all()
         if len(asteroids) == 0:
             canvas.create_text(center_x, center_y + max_ry + 26,
-                               text="No records to plot. Add a record or load data/asteroids.json.",
+                               text="No records to plot. Add a record first.",
                                fill=COLORS["muted"], font=("Segoe UI", 9))
         else:
             max_miss = 0
@@ -727,7 +729,7 @@ class AstrolyticsApp:
         self.status_var.set(message)
 
     def show_load_warning(self):
-        messagebox.showwarning("Data file notice", self.load_message, parent=self.root)
+        messagebox.showwarning("Database notice", self.load_message, parent=self.root)
 
     # ---------- form helpers ----------
 
@@ -860,7 +862,7 @@ class AstrolyticsApp:
         if ok:
             messagebox.showinfo("Saved", "All records and the watchlist were saved.",
                                 parent=self.root)
-            self.set_status("Data saved to the data folder.")
+            self.set_status("Data saved to the local database.")
         else:
             messagebox.showerror("Save failed", message, parent=self.root)
 
