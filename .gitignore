@@ -8,3 +8,4 @@ venv/
 htmlcov/
 .vscode/settings.json
 data/astrolytics.db*
+data/ml_*.csv*

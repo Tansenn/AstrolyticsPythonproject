@@ -140,6 +140,59 @@ class AsteroidManager:
                 watched.append(asteroid)
         return watched
 
+    def merge_asteroids(self, records):
+        current_asteroids = list(self.asteroids)
+        current_ids = set(self.ids)
+        current_watchlist = dict(self.watchlist)
+        asteroid_indexes = {
+            asteroid.asteroid_id: index
+            for index, asteroid in enumerate(self.asteroids)
+        }
+        updated_asteroids = list(self.asteroids)
+        updated_watchlist = dict(self.watchlist)
+        seen_ids = set()
+        added = 0
+        updated = 0
+        skipped = 0
+
+        for record in records:
+            asteroid_id = str(record.get("asteroid_id", "")).strip()
+            if asteroid_id in seen_ids:
+                skipped += 1
+                continue
+            seen_ids.add(asteroid_id)
+            exists = asteroid_id in asteroid_indexes
+            ok, result = validation.validate_asteroid(
+                record.get("asteroid_id"), record.get("name"),
+                record.get("diameter_m"), record.get("speed_kms"),
+                record.get("miss_distance_km"), record.get("approach_date"),
+                set(asteroid_indexes), check_duplicate=not exists)
+            if not ok:
+                skipped += 1
+                continue
+
+            asteroid = Asteroid.from_dict(result)
+            if exists:
+                updated_asteroids[asteroid_indexes[asteroid_id]] = asteroid
+                updated += 1
+                if asteroid_id in updated_watchlist:
+                    updated_watchlist[asteroid_id] = asteroid.name
+            else:
+                asteroid_indexes[asteroid_id] = len(updated_asteroids)
+                updated_asteroids.append(asteroid)
+                added += 1
+
+        self.asteroids = updated_asteroids
+        self.ids = {asteroid.asteroid_id for asteroid in updated_asteroids}
+        self.watchlist = updated_watchlist
+        saved, message = self.save_data()
+        if not saved:
+            self.asteroids = current_asteroids
+            self.ids = current_ids
+            self.watchlist = current_watchlist
+            return False, 0, 0, skipped, message
+        return True, added, updated, skipped, message
+
     def load_data(self):
         self.asteroids = []
         self.ids = set()

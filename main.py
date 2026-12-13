@@ -1,6 +1,7 @@
 import math
 import os
 import random
+import threading
 import time
 import tkinter as tk
 from datetime import datetime
@@ -14,6 +15,7 @@ from matplotlib.figure import Figure
 
 import analysis
 from manager import AsteroidManager
+from nasa_api import NasaApiError, fetch_upcoming_asteroids
 
 BASE_FOLDER = os.path.dirname(os.path.abspath(__file__))
 DATA_FILE = os.path.join(BASE_FOLDER, "data", "asteroids.json")
@@ -142,6 +144,7 @@ class AstrolyticsApp:
         self.animation_job = None
         self.animation_started_at = time.monotonic()
         self.animation_elapsed = 0.0
+        self.nasa_fetching = False
 
         self.setup_window()
         self.setup_styles()
@@ -273,6 +276,9 @@ class AstrolyticsApp:
 
         save_button = self.make_button(header, "SAVE DATA", self.save_clicked, "primary")
         save_button.pack(side="right")
+        self.nasa_fetch_button = self.make_button(
+            header, "NASA NEXT 7 DAYS", self.fetch_nasa_clicked, "secondary")
+        self.nasa_fetch_button.pack(side="right", padx=(0, 8))
 
         chips = tk.Frame(header, bg=COLORS["bg"])
         chips.pack(side="right", padx=(0, 14))
@@ -865,6 +871,60 @@ class AstrolyticsApp:
             self.set_status("Data saved to the local database.")
         else:
             messagebox.showerror("Save failed", message, parent=self.root)
+
+    def fetch_nasa_clicked(self):
+        if self.nasa_fetching:
+            return
+        self.nasa_fetching = True
+        self.nasa_fetch_button.configure(state="disabled")
+        self.set_status("Fetching the next 7 days from NASA NeoWs...")
+        worker = threading.Thread(
+            target=self._fetch_nasa_in_background, daemon=True)
+        worker.start()
+
+    def _fetch_nasa_in_background(self):
+        try:
+            result = fetch_upcoming_asteroids()
+        except NasaApiError as error:
+            self._schedule_nasa_callback(self._nasa_fetch_failed, str(error))
+            return
+        self._schedule_nasa_callback(self._nasa_fetch_succeeded, *result)
+
+    def _schedule_nasa_callback(self, callback, *args):
+        try:
+            self.root.after(0, callback, *args)
+        except tk.TclError:
+            pass
+
+    def _nasa_fetch_failed(self, message):
+        self.nasa_fetching = False
+        self.nasa_fetch_button.configure(state="normal")
+        self.set_status("NASA data fetch failed.")
+        messagebox.showerror("NASA NeoWs", message, parent=self.root)
+
+    def _nasa_fetch_succeeded(self, records, start_date, end_date, skipped):
+        self.nasa_fetching = False
+        self.nasa_fetch_button.configure(state="normal")
+        ok, added, updated, rejected, message = self.manager.merge_asteroids(records)
+        if not ok:
+            self.set_status("NASA data could not be saved.")
+            messagebox.showerror("NASA NeoWs", message, parent=self.root)
+            return
+
+        self.reset_after_change(
+            "NASA records refreshed for " + start_date.isoformat()
+            + " to " + end_date.isoformat() + ".")
+        details = (
+            "NASA NeoWs data for " + start_date.isoformat() + " through "
+            + end_date.isoformat() + " was merged into the local database.\n\n"
+            + str(added) + " added, " + str(updated) + " updated."
+        )
+        if skipped or rejected:
+            details += "\n" + str(skipped + rejected) + " invalid record(s) skipped."
+        details += (
+            "\nOther local records and watchlist entries were kept. "
+            "Matching IDs were updated with NASA values.")
+        messagebox.showinfo("NASA data refreshed", details, parent=self.root)
 
     def add_watchlist_clicked(self):
         if self.selected_id is None:

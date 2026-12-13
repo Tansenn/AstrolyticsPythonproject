@@ -37,6 +37,9 @@ main.py          Starts the program and builds the Tkinter window
 asteroid.py      Asteroid class (one record)
 manager.py       AsteroidManager class (add, search, update, delete,
                  watchlist, SQLite setup, load and save)
+nasa_api.py      NASA NeoWs client and response validation
+ml_dataset_import.py  Resumable JPL/NASA historical ML data importer
+import_ml_dataset.bat Windows launcher for the ML data importer
 analysis.py      NumPy statistics, unusual asteroids, size counts
 validation.py    Checks what the user types
 data/astrolytics.db   Local SQLite database, created automatically
@@ -65,6 +68,8 @@ HOW TO USE
            number of asteroids in each size category.
 - Show Unusual Asteroids: Lists asteroids that look different from the rest,
            with the reason in plain words.
+- NASA Next 7 Days: Fetches upcoming close approaches from NASA NeoWs and
+           merges them into the local database without removing other records.
 - Save:    Saves everything. The program also saves automatically after
            every add, update, delete and watchlist change.
 
@@ -91,32 +96,46 @@ The JSON files are imported only when a new database is created. After that,
 the app reads and saves records in data/astrolytics.db.
 
 
-HOW TO REPLACE THE SAMPLE DATA WITH REAL NASA DATA (by hand)
-You download the data yourself. The program does not connect to the internet.
+NASA NEOWS LIVE DATA
+- Click NASA NEXT 7 DAYS to fetch close approaches for today through the
+  following six days. The app does not contact NASA automatically at startup.
+- For regular use, get a free personal key at https://api.nasa.gov and put
+  it in the project-root .env file:
+      NASA_API_KEY=your-key
+  The app reads this file when making a NASA API request. An environment
+  variable named NASA_API_KEY takes precedence if it is already set.
+- The .env file is ignored by Git and must not be committed. If no key is set,
+  the app falls back to NASA's DEMO_KEY, which has a lower request limit.
+- NASA records are merged into the local database. A matching asteroid ID is
+  updated with the latest NASA values; other local records and watchlist items
+  remain. The app reports request and data errors instead of replacing data.
+- NASA's shared demo key may be rate-limited. Use a personal key if requests
+  fail because of the service limit.
 
-Option A - NASA NeoWs (Near Earth Object Web Service)
-  1. Get a free key at https://api.nasa.gov (the key "DEMO_KEY" works for
-     small tests).
-  2. Open this address in your browser (change the dates, max 7 days):
-     https://api.nasa.gov/neo/rest/v1/feed?start_date=2026-10-01&end_date=2026-10-07&api_key=DEMO_KEY
-  3. In the result, each asteroid has these values. Copy them like this:
-       asteroid_id       <- neo_reference_id
-       name              <- name
-       diameter_m        <- estimated_diameter -> meters (use the average of
-                            estimated_diameter_min and estimated_diameter_max)
-       speed_kms         <- close_approach_data -> relative_velocity ->
-                            kilometers_per_second
-       miss_distance_km  <- close_approach_data -> miss_distance -> kilometers
-       approach_date     <- close_approach_data -> close_approach_date
-
-Option B - JPL Close-Approach Data table (SBDB)
-  1. Open https://ssd.jpl.nasa.gov/tools/sbdb_cad.html and download or copy
-     the table.
-  2. The table gives the date, the distance in AU and the speed in km/s.
-       miss_distance_km = distance in AU x 149597870.7
-  3. The table does not give the diameter. Get it from NeoWs, or from the
-     asteroid's own page on the JPL Small-Body Database.
-  (Column names can change, so check the headings of your download.)
+ML DATASET IMPORT
+- Run `python ml_dataset_import.py` or double-click import_ml_dataset.bat.
+- The importer fetches Earth NEO close approaches from JPL CAD from
+  1900 through the current date (up to 0.05 AU), and the NASA NeoWs catalog
+  with asteroid properties and hazard/Sentry flags.
+- Data goes into separate `ml_close_approaches` and `ml_asteroid_catalog`
+  SQLite tables. Existing app records and watchlist are not changed.
+- The joined training export is `data/ml_training_dataset.csv`. It has one
+  row per JPL close approach, with NASA catalog columns joined by designation.
+  `data/ml_jpl_close_approaches.csv` and `data/ml_asteroid_catalog.csv` are
+  also exported separately. Missing NASA matches remain blank, not fabricated.
+- As of 2026-12-13, the JPL query returned 33,965 encounters and the NASA
+  catalog had 63,331 objects across 3,167 pages; counts change over time.
+  The NASA key limit is respected by spacing catalog requests. A full catalog
+  import may take several hours. The importer saves progress after every page;
+  run it again after interruption to resume. It asks before starting the long
+  NASA crawl.
+- Generated ML CSV files and the local database are ignored by Git. Use
+  `python ml_dataset_import.py --jpl-only` to export JPL data without the
+  long NASA catalog crawl. Use `--refresh` to clear only the ML dataset and
+  start over; app records and watchlist remain untouched.
+- The NASA hazardous flag is an asteroid-level catalog classification, not a
+  measured outcome for each close approach. Choose and validate the ML target
+  and train/test split before model training to avoid data leakage.
 
 How to prepare initial data before the first launch:
   1. Make a COPY of data/asteroids.json first (a backup).
