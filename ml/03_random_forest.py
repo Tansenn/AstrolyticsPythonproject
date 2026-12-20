@@ -1,39 +1,3 @@
-"""
-03_random_forest.py
-
-Run:  python 03_random_forest.py            (orbit + H)
-      python 03_random_forest.py --no-h     (orbit only)
-
----------------------------------------------------------------------------
-VIVA NOTES
----------------------------------------------------------------------------
-What is it?
-    Many decision trees (we use 200) trained on different random samples of
-    the rows (bootstrap) and random subsets of the features. All trees vote.
-    This idea is called BAGGING.
-
-Why is it better than one tree?
-    One tree overfits and is unstable. Averaging many different trees
-    cancels out their individual mistakes (lower variance).
-
-Why is it in our comparison?
-    It is the standard strong 'bagging' model for tabular data and works with
-    little tuning. No scaling needed.
-
-Hyper-parameters we tune (GridSearchCV, 5-fold CV, scoring = F1):
-    max_depth         depth limit of each tree
-    min_samples_leaf  minimum asteroids per leaf
-    (n_estimators is fixed at 200; more trees rarely hurts, only slower)
-
-Why class_weight="balanced_subsample"?
-    Re-balances the rare hazardous class inside every bootstrap sample.
-
-Weakness:
-    Less explainable than one tree, and slower. Boosting (next file) often
-    squeezes out a little more accuracy by learning from mistakes.
----------------------------------------------------------------------------
-"""
-
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.model_selection import GridSearchCV, StratifiedKFold
 

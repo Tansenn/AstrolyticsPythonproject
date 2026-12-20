@@ -1,25 +1,3 @@
-"""
-main.py  -  THE ONE ENTRY POINT of Astrolytics.
-
-    python main.py
-
-does two things, in this order:
-    PART 1  the machine-learning / data-science pipeline runs (cleaning, EDA,
-            clustering, model training). Every picture pops up one by one and
-            is saved in the  figures/  folder (and in ml/results/).
-    PART 2  the Astrolytics desktop app opens and loads the model that part 1
-            just trained (ML INSIGHTS button).
-
-Options
-    python main.py                  quick pipeline (about 1 minute + the time you
-                                    take to close the pictures)
-    python main.py --full           also trains and compares all 5 models (about 4 more minutes)
-    python main.py --everything     full + the 33 preprocessing trials + the
-                                    "without H" experiment (10-20 minutes)
-    python main.py --no-show        do not pop up pictures, only save them
-    python main.py --skip-ml        skip part 1, open the app straight away
-"""
-
 import argparse
 import os
 import subprocess

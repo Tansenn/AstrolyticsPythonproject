@@ -1,14 +1,3 @@
-"""
-features.py  -  the feature engineering, in ONE place, WITHOUT matplotlib.
-
-Both the ML scripts (common.py) and the desktop app (ml_service.py) need the
-exact same formulas. If the app built the features differently from the way the
-model was trained, the predictions would be wrong. So the formulas live here.
-
-This file imports only NumPy and Pandas, so it is safe to import inside the
-Tkinter app (common.py switches matplotlib to a non-window backend, which
-would break the app's charts).
-"""
 
 import numpy as np
 import pandas as pd

@@ -1,18 +1,3 @@
-"""
-07_train_final_model.py  -  train the model that the DESKTOP APP uses.
-
-Run:  python 07_train_final_model.py
-
-The comparison scripts (01-06) only SCORE models. This file trains the winner
-(Random Forest, highest F1 in results/with_H/comparison_table.csv) once, on the
-same 80% training split, and saves it so the app can load it:
-
-    ../models/hazard_model.joblib   the trained pipeline/model
-    ../models/model_card.json       features, test scores, library versions, date
-
-The app (ml_service.py) loads these files. If they are missing or were made
-with a different scikit-learn version, the app simply runs this training again.
-"""
 
 import json
 import os

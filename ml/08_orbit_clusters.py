@@ -1,18 +1,3 @@
-"""
-08_orbit_clusters.py  -  UNSUPERVISED learning: do asteroids form natural orbit groups?
-
-Run:  python 08_orbit_clusters.py          (add --show to open the pictures)
-
-K-Means gets ONLY orbit shape (semi-major axis, eccentricity, inclination) and
-never sees the hazard label or the NEO group names. Afterwards we compare the
-clusters with the textbook NEO groups (Atira/Aten/Apollo/Amor) and with the
-hazard rate. k is chosen by the best silhouette score. A low agreement (Adjusted Rand
-index near 0) means the classic groups, which are defined relative to Earth's
-orbit, are not the same thing as the natural clusters of orbit shape.
-
-Outputs: results/clusters/cluster_summary.csv, cluster_vs_group.csv,
-         cluster_elbow_silhouette.png, cluster_map.png
-"""
 
 import os
 

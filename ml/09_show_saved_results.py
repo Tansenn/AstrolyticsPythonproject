@@ -1,14 +1,3 @@
-"""
-09_show_saved_results.py  -  collect and show the pictures that already exist.
-
-Run:  python 09_show_saved_results.py          (add --show to open the pictures)
-
-The quick start of main.py does not retrain all five models (that takes about 4
-minutes). This step instead
-    1. copies EVERY picture in ml/results/ into <project>/figures/ (same sub-folders)
-    2. with --show: opens the most important saved ones (model comparison, the
-       preprocessing experiments, the Random Forest) so they can be explained.
-"""
 
 import os
 import shutil

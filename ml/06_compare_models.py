@@ -1,16 +1,3 @@
-"""
-06_compare_models.py  -  put all 5 models side by side.
-
-Run AFTER the five model files:
-    python 06_compare_models.py            (orbit + H results)
-    python 06_compare_models.py --no-h     (orbit only results)
-
-Reads the saved results from results/<mode>/ and creates:
-    comparison_table.csv   all scores, best model first
-    comparison_bars.png    bar chart of the main metrics
-    comparison_curves.png  ROC curve and Precision-Recall curve
-If both modes have been run it also prints the effect of removing H.
-"""
 
 import glob
 import json

@@ -1,24 +1,3 @@
-"""
-00c_eda_seaborn.py  -  deeper Exploratory Data Analysis (EDA) with Seaborn.
-
-Run:  python 00c_eda_seaborn.py          (add --show to open the pictures)
-
-Answers these analytical questions (see docs/PROBLEM_DEFINITION.md):
-    Q1  How imbalanced is the hazardous class?
-    Q2  How does size (absolute magnitude H) relate to the hazard flag?
-    Q3  Which orbit types (Atira / Aten / Apollo / Amor) are hazardous most often?
-    Q4  Which numeric columns are correlated with each other and with the target?
-
-Outputs
-    results/eda/data_understanding.txt      structure, dtypes, statistics, quality
-    results/eda/eda_distributions.png       histograms / KDE by class
-    results/eda/eda_neo_groups.png          hazard rate per NEO group
-    results/eda/eda_orbit_scatter.png       semi-major axis vs eccentricity
-    results/eda/eda_correlation.png         correlation heatmap
-    results/eda/neo_group_summary.csv       table behind the NEO group picture
-    ../data/processed/ml_asteroid_catalog_clean.csv   the PROCESSED dataset
-"""
-
 import io
 import os
 

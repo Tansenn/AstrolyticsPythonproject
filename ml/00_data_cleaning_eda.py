@@ -1,11 +1,3 @@
-"""
-00_data_cleaning_eda.py  -  look at the data, clean it, explain every step.
-
-Run:  python 00_data_cleaning_eda.py          (add --show to open the picture)
-Output: printed report + pictures in results/eda/
-
-Use this file to answer: "What is in your dataset and what did you clean?"
-"""
 
 import os
 

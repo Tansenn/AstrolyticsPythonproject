@@ -1,18 +1,3 @@
-"""
-common.py  -  shared code used by ALL five model files.
-
-Why one shared file?
-    Every model must be trained and tested on EXACTLY the same cleaned data
-    and the same train/test split. Otherwise the comparison is not fair.
-    So the cleaning, splitting and scoring live here, and each model file
-    only contains what is different about that model.
-
-What is inside:
-    1. clean_data()           - cleaning + feature engineering
-    2. load_split()           - 80/20 stratified train/test split
-    3. evaluate_and_save()    - scores a trained model and saves the results
-    4. save_feature_importance() - bar chart for tree based models
-"""
 
 import argparse
 import json

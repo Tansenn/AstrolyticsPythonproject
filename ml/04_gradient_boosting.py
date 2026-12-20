@@ -1,37 +1,3 @@
-"""
-04_gradient_boosting.py
-
-Run:  python 04_gradient_boosting.py            (orbit + H)
-      python 04_gradient_boosting.py --no-h     (orbit only)
-
----------------------------------------------------------------------------
-VIVA NOTES
----------------------------------------------------------------------------
-What is it?
-    Trees are built ONE AFTER ANOTHER. Each new small tree is trained to fix
-    the mistakes of all previous trees. This idea is called BOOSTING.
-    (Random forest = trees in parallel, boosting = trees in sequence.)
-
-Which implementation?
-    HistGradientBoostingClassifier from scikit-learn - the same idea as
-    XGBoost / LightGBM, fast, and needs no extra install.
-    It groups feature values into bins (histograms) which makes it quick.
-
-Why is it in our comparison?
-    Usually the strongest model on tabular data like ours.
-
-Hyper-parameters we tune (GridSearchCV, 5-fold CV, scoring = F1):
-    learning_rate   how much each new tree is allowed to correct (small =
-                    careful, needs more trees)
-    max_iter        number of trees
-    max_leaf_nodes  size of each tree (small trees = weak learners)
-
-Weakness:
-    More hyper-parameters and easier to overfit if tuned badly.
-    Hardest to explain to a non-technical audience.
----------------------------------------------------------------------------
-"""
-
 from sklearn.ensemble import HistGradientBoostingClassifier
 from sklearn.inspection import permutation_importance
 from sklearn.model_selection import GridSearchCV, StratifiedKFold

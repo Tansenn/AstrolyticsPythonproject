@@ -1,33 +1,3 @@
-"""
-02_decision_tree.py
-
-Run:  python 02_decision_tree.py            (orbit + H)
-      python 02_decision_tree.py --no-h     (orbit only)
-
----------------------------------------------------------------------------
-VIVA NOTES
----------------------------------------------------------------------------
-What is it?
-    A flowchart of yes/no questions learned from data, for example
-    "Is H <= 22?  -> Is perihelion <= 1.1?  -> ..." Each leaf gives a class.
-    Each split is chosen to make the groups as 'pure' as possible (Gini).
-
-Why is it in our comparison?
-    It matches how the hazard rule is actually defined (thresholds like
-    H <= 22), and it is fully explainable - we can draw it.
-    No scaling needed: a tree only compares feature <= threshold.
-
-Hyper-parameters we tune (GridSearchCV, 5-fold CV, scoring = F1):
-    max_depth         how many questions deep. Too deep = memorises the
-                      training data (overfitting).
-    min_samples_leaf  minimum asteroids in a leaf. Bigger = smoother tree.
-
-Weakness:
-    One tree is unstable: a small change in data can change the tree.
-    Random Forest (next file) fixes this by averaging many trees.
----------------------------------------------------------------------------
-"""
-
 import os
 
 import matplotlib.pyplot as plt
