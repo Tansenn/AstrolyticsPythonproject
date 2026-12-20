@@ -1,0 +1,20 @@
+{
+  "model": "Gradient Boosting",
+  "features": "orbit + H",
+  "accuracy": 0.8980735551663748,
+  "precision": 0.384282624369142,
+  "recall": 0.9655797101449275,
+  "f1": 0.5497679216090768,
+  "roc_auc": 0.9669962262410537,
+  "pr_auc": 0.6490109107118437,
+  "true_negative": 7159,
+  "false_positive": 854,
+  "false_negative": 19,
+  "true_positive": 533,
+  "best_params": {
+    "learning_rate": 0.1,
+    "max_iter": 200,
+    "max_leaf_nodes": 31
+  },
+  "cv_f1_on_train": 0.5460774754943959
+}
