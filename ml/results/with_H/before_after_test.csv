@@ -1,0 +1,6 @@
+model,f1_before,f1_after,change
+Random Forest,0.6039,0.582,-0.0218
+Decision Tree,0.5512,0.542,-0.0092
+Gradient Boosting,0.5442,0.5498,0.0055
+KNN,0.5167,0.5561,0.0394
+Logistic Regression,0.4011,0.5452,0.1441
