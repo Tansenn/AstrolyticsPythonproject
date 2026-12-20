@@ -1,0 +1,16 @@
+{
+  "model": "Logistic Regression",
+  "features": "orbit only",
+  "accuracy": 0.6312901342673672,
+  "precision": 0.12514384349827387,
+  "recall": 0.7880434782608695,
+  "f1": 0.21598808341608738,
+  "roc_auc": 0.7795769374766006,
+  "pr_auc": 0.1627449649480988,
+  "true_negative": 4972,
+  "false_positive": 3041,
+  "false_negative": 117,
+  "true_positive": 435,
+  "best_params": null,
+  "cv_f1_on_train": null
+}

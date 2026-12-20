@@ -1,0 +1,12 @@
+{
+  "features": [
+    "inclination_deg",
+    "perihelion_au",
+    "log_semi_major_axis",
+    "absolute_magnitude_h",
+    "h_le_22",
+    "radial_gap_au"
+  ],
+  "scaler": "power",
+  "imbalance": "class_weight"
+}

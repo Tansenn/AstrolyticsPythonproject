@@ -1,0 +1,6 @@
+model,f1_orbit+H,f1_orbit_only,drop
+Random Forest,0.582,0.243,0.3391
+Decision Tree,0.542,0.2217,0.3204
+KNN,0.5561,0.25,0.3061
+Logistic Regression,0.5452,0.216,0.3292
+Gradient Boosting,0.5498,0.2289,0.3209

@@ -1,0 +1,73 @@
+DATA UNDERSTANDING - NASA NeoWs asteroid catalog
+============================================================
+File: data/ml_asteroid_catalog.csv
+Rows x columns (raw): 43000 x 14
+Rows after cleaning : 42821
+
+STRUCTURE AND DATA TYPES
+<class 'pandas.DataFrame'>
+RangeIndex: 43000 entries, 0 to 42999
+Data columns (total 14 columns):
+ #   Column                    Non-Null Count  Dtype  
+---  ------                    --------------  -----  
+ 0   neo_reference_id          43000 non-null  int64  
+ 1   designation               43000 non-null  str    
+ 2   name                      43000 non-null  str    
+ 3   name_limited              186 non-null    str    
+ 4   absolute_magnitude_h      42989 non-null  float64
+ 5   diameter_min_km           42989 non-null  float64
+ 6   diameter_max_km           42989 non-null  float64
+ 7   is_potentially_hazardous  43000 non-null  int64  
+ 8   is_sentry_object          43000 non-null  int64  
+ 9   eccentricity              43000 non-null  float64
+ 10  semi_major_axis_au        43000 non-null  float64
+ 11  inclination_deg           43000 non-null  float64
+ 12  orbital_period_days       43000 non-null  float64
+ 13  data_arc_days             42584 non-null  float64
+dtypes: float64(8), int64(3), str(3)
+memory usage: 4.6 MB
+
+BASIC STATISTICS (raw numeric columns)
+                            count          mean           std          min          25%           50%           75%           max
+neo_reference_id          43000.0  2.877297e+07  2.528603e+07  2000433.000  3693046.250  5.000807e+07  5.433546e+07  5.462240e+07
+absolute_magnitude_h      42989.0  2.391700e+01  5.588000e+00        8.270       21.480  2.397000e+01  2.578000e+01  9.999000e+01
+diameter_min_km           42989.0  1.300000e-01  4.400000e-01        0.000        0.019  4.300000e-02  1.340000e-01  5.896000e+01
+diameter_max_km           42989.0  2.910000e-01  9.840000e-01        0.000        0.041  9.600000e-02  3.010000e-01  1.318380e+02
+is_potentially_hazardous  43000.0  6.400000e-02  2.450000e-01        0.000        0.000  0.000000e+00  0.000000e+00  1.000000e+00
+is_sentry_object          43000.0  2.000000e-02  1.400000e-01        0.000        0.000  0.000000e+00  0.000000e+00  1.000000e+00
+eccentricity              43000.0  4.360000e-01  1.780000e-01        0.003        0.301  4.500000e-01  5.640000e-01  1.000000e+00
+semi_major_axis_au        43000.0  1.861000e+00  1.474200e+01        0.462        1.286  1.681000e+00  2.169000e+00  2.946151e+03
+inclination_deg           43000.0  1.192800e+01  1.067800e+01        0.006        4.383  8.459000e+00  1.671300e+01  1.705860e+02
+orbital_period_days       43000.0  2.522837e+03  2.836838e+05      114.611      532.924  7.962000e+02  1.166522e+03  5.844156e+07
+data_arc_days             42584.0  1.521342e+03  3.185670e+03        0.000        6.000  2.300000e+01  1.430250e+03  4.658200e+04
+
+MISSING VALUES PER COLUMN (raw)
+neo_reference_id                0
+designation                     0
+name                            0
+name_limited                42814
+absolute_magnitude_h           11
+diameter_min_km                11
+diameter_max_km                11
+is_potentially_hazardous        0
+is_sentry_object                0
+eccentricity                    0
+semi_major_axis_au              0
+inclination_deg                 0
+orbital_period_days             0
+data_arc_days                 416
+
+DUPLICATES (raw): rows=0, asteroid ids=0
+
+TARGET BALANCE (cleaned)
+is_potentially_hazardous
+0    40062
+1     2759
+Hazardous share: 6.44%
+
+NEO GROUPS (cleaned)
+neo_group
+Apollo    24241
+Amor      15092
+Aten       3446
+Atira        42
