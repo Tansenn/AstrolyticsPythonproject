@@ -1,0 +1,7 @@
+,before (baseline),after (tuned),change
+Logistic Regression,0.385,0.5339,0.1489
+Decision Tree,0.5289,0.5296,0.0007
+Random Forest,0.5464,0.5413,-0.005
+Gradient Boosting,0.548,0.5475,-0.0005
+KNN,0.4862,0.5527,0.0665
+MEAN,0.4989,0.541,0.0421

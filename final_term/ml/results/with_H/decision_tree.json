@@ -1,0 +1,19 @@
+{
+  "model": "Decision Tree",
+  "features": "orbit + H",
+  "accuracy": 0.9204903677758318,
+  "precision": 0.4310160427807487,
+  "recall": 0.730072463768116,
+  "f1": 0.5420309347679892,
+  "roc_auc": 0.8388513140783908,
+  "pr_auc": 0.43186027294536494,
+  "true_negative": 7481,
+  "false_positive": 532,
+  "false_negative": 149,
+  "true_positive": 403,
+  "best_params": {
+    "max_depth": null,
+    "min_samples_leaf": 5
+  },
+  "cv_f1_on_train": 0.560054639500108
+}
